@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" width="720" height="380">
+  <defs>
+    <style>
+      .title { font: bold 13px Helvetica, Arial, sans-serif; fill: #1a1a1a; }
+      .subtitle { font: 10px Helvetica, Arial, sans-serif; fill: #666; }
+      .header { font: bold 9px Helvetica, Arial, sans-serif; fill: #333; }
+      .label { font: 9px Helvetica, Arial, sans-serif; fill: #333; }
+      .small { font: 8px Helvetica, Arial, sans-serif; fill: #666; }
+      .pcb { font: 8px Helvetica, Arial, sans-serif; fill: #c44; }
+      .nuc-label { font: bold 18px Helvetica, Arial, sans-serif; }
+      .step-label { font: 9px Helvetica, Arial, sans-serif; fill: #666; }
+      .wl-text { font: bold 8px Helvetica, Arial, sans-serif; fill: white; }
+      .wl-off { font: 7px Helvetica, Arial, sans-serif; fill: white; opacity: 0.8; }
+      .note { font: 8px Helvetica, Arial, sans-serif; fill: #555; }
+      .result-label { font: 9px Helvetica, Arial, sans-serif; fill: #666; }
+      .result-dna { font: bold 16px Courier, monospace; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="380" fill="white"/>
+
+  <!-- Title -->
+  <text x="20" y="25" class="title">Optogenetic NAC: Light-Controlled Nucleotide Incorporation</text>
+
+  <!-- Component Table Header -->
+  <rect x="20" y="40" width="680" height="18" fill="#f5f5f5"/>
+  <text x="30" y="52" class="header">Component</text>
+  <text x="120" y="52" class="header">Domain</text>
+  <text x="200" y="52" class="header">ON</text>
+  <text x="290" y="52" class="header">OFF</text>
+  <text x="380" y="52" class="header">Chromophore</text>
+
+  <!-- Table Rows -->
+  <!-- optoTdT -->
+  <line x1="20" y1="58" x2="700" y2="58" stroke="#ddd" stroke-width="1"/>
+  <text x="30" y="72" class="label" font-weight="bold">optoTdT</text>
+  <text x="120" y="72" class="label">LOV2</text>
+  <rect x="200" y="62" width="45" height="14" rx="3" fill="#0088FF"/>
+  <text x="222" y="73" class="wl-text" text-anchor="middle">450nm</text>
+  <rect x="290" y="62" width="45" height="14" rx="3" fill="#9945FF"/>
+  <text x="312" y="73" class="wl-text" text-anchor="middle">405nm</text>
+  <text x="380" y="72" class="small">Flavin (intrinsic)</text>
+
+  <!-- A-binder -->
+  <line x1="20" y1="78" x2="700" y2="78" stroke="#eee" stroke-width="1"/>
+  <text x="30" y="92" class="label" font-weight="bold">A-binder</text>
+  <text x="120" y="92" class="label">Dronpa</text>
+  <rect x="200" y="82" width="45" height="14" rx="3" fill="#00DD77"/>
+  <text x="222" y="93" class="wl-text" text-anchor="middle">500nm</text>
+  <rect x="290" y="82" width="45" height="14" rx="3" fill="#9945FF"/>
+  <text x="312" y="93" class="wl-text" text-anchor="middle">405nm</text>
+  <text x="380" y="92" class="small">GFP (intrinsic)</text>
+
+  <!-- G-binder -->
+  <line x1="20" y1="98" x2="700" y2="98" stroke="#eee" stroke-width="1"/>
+  <text x="30" y="112" class="label" font-weight="bold">G-binder</text>
+  <text x="120" y="112" class="label">CcaS</text>
+  <rect x="200" y="102" width="45" height="14" rx="3" fill="#88cc00"/>
+  <text x="222" y="113" class="wl-text" text-anchor="middle">535nm</text>
+  <rect x="290" y="102" width="45" height="14" rx="3" fill="#EE2200"/>
+  <text x="312" y="113" class="wl-text" text-anchor="middle">672nm</text>
+  <text x="380" y="112" class="pcb">PCB (requires biosynthesis)</text>
+
+  <!-- C-binder -->
+  <line x1="20" y1="118" x2="700" y2="118" stroke="#eee" stroke-width="1"/>
+  <text x="30" y="132" class="label" font-weight="bold">C-binder</text>
+  <text x="120" y="132" class="label">PhyB</text>
+  <rect x="200" y="122" width="45" height="14" rx="3" fill="#FF3300"/>
+  <text x="222" y="133" class="wl-text" text-anchor="middle">660nm</text>
+  <rect x="290" y="122" width="45" height="14" rx="3" fill="#CC0033"/>
+  <text x="312" y="133" class="wl-text" text-anchor="middle">730nm</text>
+  <text x="380" y="132" class="pcb">PCB (requires biosynthesis)</text>
+
+  <!-- T-binder -->
+  <line x1="20" y1="138" x2="700" y2="138" stroke="#eee" stroke-width="1"/>
+  <text x="30" y="152" class="label" font-weight="bold">T-binder</text>
+  <text x="120" y="152" class="label">BphP1</text>
+  <rect x="200" y="142" width="45" height="14" rx="3" fill="#880055"/>
+  <text x="222" y="153" class="wl-text" text-anchor="middle">750nm</text>
+  <rect x="290" y="142" width="45" height="14" rx="3" fill="#FF5500"/>
+  <text x="312" y="153" class="wl-text" text-anchor="middle">650nm</text>
+  <text x="380" y="152" class="small">Biliverdin (intrinsic)</text>
+
+  <line x1="20" y1="160" x2="700" y2="160" stroke="#ddd" stroke-width="1"/>
+
+  <!-- Timeline Section -->
+  <text x="20" y="185" class="header">Example Synthesis: 5'-ACTG-3'</text>
+
+  <!-- Step 1: A -->
+  <rect x="40" y="195" width="130" height="100" fill="#fafafa" rx="4"/>
+  <text x="105" y="210" class="step-label" text-anchor="middle">Step 1</text>
+  <text x="105" y="240" class="nuc-label" text-anchor="middle" fill="#00aa55">A</text>
+  <rect x="60" y="255" width="40" height="12" rx="2" fill="#0088FF"/>
+  <text x="80" y="264" class="wl-text" text-anchor="middle">450nm</text>
+  <rect x="60" y="270" width="40" height="12" rx="2" fill="#00DD77"/>
+  <text x="80" y="279" class="wl-text" text-anchor="middle">500nm</text>
+
+  <!-- Arrow -->
+  <text x="180" y="250" fill="#aaa" font-size="16">→</text>
+
+  <!-- Step 2: C -->
+  <rect x="200" y="195" width="130" height="100" fill="#fafafa" rx="4"/>
+  <text x="265" y="210" class="step-label" text-anchor="middle">Step 2</text>
+  <text x="265" y="240" class="nuc-label" text-anchor="middle" fill="#dd3300">C</text>
+  <rect x="220" y="255" width="40" height="12" rx="2" fill="#0088FF"/>
+  <text x="240" y="264" class="wl-text" text-anchor="middle">450nm</text>
+  <rect x="220" y="270" width="40" height="12" rx="2" fill="#FF3300"/>
+  <text x="240" y="279" class="wl-text" text-anchor="middle">660nm</text>
+  <rect x="270" y="255" width="50" height="12" rx="2" fill="#9945FF" opacity="0.6"/>
+  <text x="295" y="264" class="wl-off" text-anchor="middle">405 OFF</text>
+
+  <!-- Arrow -->
+  <text x="340" y="250" fill="#aaa" font-size="16">→</text>
+
+  <!-- Step 3: T -->
+  <rect x="360" y="195" width="130" height="100" fill="#fafafa" rx="4"/>
+  <text x="425" y="210" class="step-label" text-anchor="middle">Step 3</text>
+  <text x="425" y="240" class="nuc-label" text-anchor="middle" fill="#7700aa">T</text>
+  <rect x="380" y="255" width="40" height="12" rx="2" fill="#0088FF"/>
+  <text x="400" y="264" class="wl-text" text-anchor="middle">450nm</text>
+  <rect x="380" y="270" width="40" height="12" rx="2" fill="#880055"/>
+  <text x="400" y="279" class="wl-text" text-anchor="middle">750nm</text>
+  <rect x="430" y="255" width="50" height="12" rx="2" fill="#CC0033" opacity="0.6"/>
+  <text x="455" y="264" class="wl-off" text-anchor="middle">730 OFF</text>
+
+  <!-- Arrow -->
+  <text x="500" y="250" fill="#aaa" font-size="16">→</text>
+
+  <!-- Step 4: G -->
+  <rect x="520" y="195" width="130" height="100" fill="#fafafa" rx="4"/>
+  <text x="585" y="210" class="step-label" text-anchor="middle">Step 4</text>
+  <text x="585" y="240" class="nuc-label" text-anchor="middle" fill="#88cc00">G</text>
+  <rect x="540" y="255" width="40" height="12" rx="2" fill="#0088FF"/>
+  <text x="560" y="264" class="wl-text" text-anchor="middle">450nm</text>
+  <rect x="540" y="270" width="40" height="12" rx="2" fill="#88cc00"/>
+  <text x="560" y="279" class="wl-text" text-anchor="middle">535nm</text>
+  <rect x="590" y="255" width="50" height="12" rx="2" fill="#FF5500" opacity="0.6"/>
+  <text x="615" y="264" class="wl-off" text-anchor="middle">650 OFF</text>
+
+  <!-- Result -->
+  <rect x="40" y="305" width="150" height="28" fill="#f0f0f0" rx="4"/>
+  <text x="50" y="323" class="result-label">Result:</text>
+  <text x="95" y="324" class="result-dna">
+    <tspan fill="#00aa55">A</tspan><tspan fill="#dd3300">C</tspan><tspan fill="#7700aa">T</tspan><tspan fill="#88cc00">G</tspan>
+  </text>
+
+  <!-- Notes -->
+  <rect x="20" y="345" width="680" height="30" fill="#fafafa" rx="3"/>
+  <text x="30" y="358" class="note">• Each step: TdT (450nm) + nucleotide binder activation</text>
+  <text x="280" y="358" class="note">• OFF wavelengths suppress previous binder</text>
+  <text x="470" y="358" class="note">• All wavelengths spectrally orthogonal (&lt;1% crosstalk)</text>
+  <text x="30" y="370" class="note">• PCB chromophore requires co-expression of PcyA, HO1, Fd, Fnr biosynthesis pathway</text>
+
+</svg>

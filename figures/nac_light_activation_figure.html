@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NAC Light Activation Scheme</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background: white;
+      padding: 20px;
+    }
+    .figure-container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .figure-title {
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 15px;
+      color: #1a1a1a;
+    }
+
+    /* Wavelength Legend */
+    .legend {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      font-size: 10px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+    }
+
+    /* Component Table */
+    .component-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 25px;
+      font-size: 11px;
+    }
+    .component-table th {
+      background: #f5f5f5;
+      padding: 6px 8px;
+      text-align: left;
+      border-bottom: 2px solid #ddd;
+      font-weight: 600;
+    }
+    .component-table td {
+      padding: 5px 8px;
+      border-bottom: 1px solid #eee;
+    }
+    .wl-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: white;
+      font-weight: 500;
+      font-size: 10px;
+      margin-right: 3px;
+    }
+    .chromophore {
+      font-size: 9px;
+      color: #666;
+    }
+    .pcb-note {
+      color: #c44;
+      font-weight: 500;
+    }
+
+    /* Timeline */
+    .timeline-section {
+      margin-top: 20px;
+    }
+    .timeline-title {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #333;
+    }
+    .timeline {
+      display: flex;
+      gap: 0;
+    }
+    .time-step {
+      flex: 1;
+      text-align: center;
+      border-left: 1px solid #ddd;
+      padding: 8px 4px;
+    }
+    .time-step:first-child {
+      border-left: none;
+    }
+    .step-label {
+      font-size: 10px;
+      color: #666;
+      margin-bottom: 5px;
+    }
+    .nucleotide-added {
+      font-size: 20px;
+      font-weight: bold;
+      margin: 8px 0;
+    }
+    .light-pulses {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+      min-height: 80px;
+    }
+    .pulse {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 9px;
+      color: white;
+      font-weight: 500;
+    }
+    .pulse-off {
+      opacity: 0.6;
+      position: relative;
+    }
+    .pulse-off::after {
+      content: '(OFF)';
+      font-size: 7px;
+      margin-left: 2px;
+    }
+    .sequence-result {
+      margin-top: 15px;
+      padding: 10px;
+      background: #f8f8f8;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sequence-label {
+      font-size: 10px;
+      color: #666;
+    }
+    .sequence-dna {
+      font-family: 'Courier New', monospace;
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 4px;
+    }
+    .dna-a { color: #00aa55; }
+    .dna-c { color: #dd3300; }
+    .dna-t { color: #7700aa; }
+    .dna-g { color: #88cc00; }
+
+    /* Arrow between steps */
+    .arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #aaa;
+      font-size: 14px;
+    }
+
+    /* Compact key */
+    .key-section {
+      margin-top: 15px;
+      padding: 10px;
+      background: #fafafa;
+      border-radius: 4px;
+      font-size: 9px;
+      color: #666;
+    }
+    .key-title {
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="figure-container">
+    <div class="figure-title">Optogenetic NAC: Light-Controlled Nucleotide Incorporation (PCB System)</div>
+
+    <!-- Component Wavelength Table -->
+    <table class="component-table">
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Optogenetic Domain</th>
+          <th>Activation (ON)</th>
+          <th>Deactivation (OFF)</th>
+          <th>Chromophore</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>optoTdT</strong></td>
+          <td>LOV2</td>
+          <td><span class="wl-badge" style="background: #0088FF;">450nm</span></td>
+          <td><span class="wl-badge" style="background: #9945FF;">405nm</span></td>
+          <td class="chromophore">Flavin (intrinsic)</td>
+        </tr>
+        <tr>
+          <td><strong>A-binder</strong></td>
+          <td>Dronpa</td>
+          <td><span class="wl-badge" style="background: #00DD77;">500nm</span></td>
+          <td><span class="wl-badge" style="background: #9945FF;">405nm</span></td>
+          <td class="chromophore">GFP (intrinsic)</td>
+        </tr>
+        <tr>
+          <td><strong>G-binder</strong></td>
+          <td>CcaS</td>
+          <td><span class="wl-badge" style="background: #88cc00;">535nm</span></td>
+          <td><span class="wl-badge" style="background: #EE2200;">672nm</span></td>
+          <td class="chromophore pcb-note">PCB (requires biosynthesis)</td>
+        </tr>
+        <tr>
+          <td><strong>C-binder</strong></td>
+          <td>PhyB</td>
+          <td><span class="wl-badge" style="background: #FF3300;">660nm</span></td>
+          <td><span class="wl-badge" style="background: #CC0033;">730nm</span></td>
+          <td class="chromophore pcb-note">PCB (requires biosynthesis)</td>
+        </tr>
+        <tr>
+          <td><strong>T-binder</strong></td>
+          <td>BphP1</td>
+          <td><span class="wl-badge" style="background: #880055;">750nm</span></td>
+          <td><span class="wl-badge" style="background: #FF5500;">650nm</span></td>
+          <td class="chromophore">Biliverdin (intrinsic)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Timeline for ACTG sequence -->
+    <div class="timeline-section">
+      <div class="timeline-title">Example Synthesis: 5'-ACTG-3'</div>
+      <div class="timeline">
+        <div class="time-step">
+          <div class="step-label">Step 1</div>
+          <div class="nucleotide-added dna-a">A</div>
+          <div class="light-pulses">
+            <div class="pulse" style="background: #0088FF;">450nm</div>
+            <div class="pulse" style="background: #00DD77;">500nm</div>
+          </div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="time-step">
+          <div class="step-label">Step 2</div>
+          <div class="nucleotide-added dna-c">C</div>
+          <div class="light-pulses">
+            <div class="pulse" style="background: #0088FF;">450nm</div>
+            <div class="pulse" style="background: #FF3300;">660nm</div>
+            <div class="pulse pulse-off" style="background: #9945FF;">405nm</div>
+          </div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="time-step">
+          <div class="step-label">Step 3</div>
+          <div class="nucleotide-added dna-t">T</div>
+          <div class="light-pulses">
+            <div class="pulse" style="background: #0088FF;">450nm</div>
+            <div class="pulse" style="background: #880055;">750nm</div>
+            <div class="pulse pulse-off" style="background: #CC0033;">730nm</div>
+          </div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="time-step">
+          <div class="step-label">Step 4</div>
+          <div class="nucleotide-added dna-g">G</div>
+          <div class="light-pulses">
+            <div class="pulse" style="background: #0088FF;">450nm</div>
+            <div class="pulse" style="background: #88cc00;">535nm</div>
+            <div class="pulse pulse-off" style="background: #FF5500;">650nm</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sequence-result">
+        <span class="sequence-label">Result:</span>
+        <span class="sequence-dna">
+          <span class="dna-a">A</span><span class="dna-c">C</span><span class="dna-t">T</span><span class="dna-g">G</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="key-section">
+      <div class="key-title">Notes</div>
+      <div>• Each step requires coincidence: TdT activation (450nm) + single nucleotide release</div>
+      <div>• OFF wavelengths suppress previous binder before activating next</div>
+      <div>• PCB chromophore requires expression of PcyA, HO1, Fd, Fnr biosynthesis genes</div>
+      <div>• All wavelengths are spectrally orthogonal (<1% crosstalk)</div>
+    </div>
+  </div>
+</body>
+</html>

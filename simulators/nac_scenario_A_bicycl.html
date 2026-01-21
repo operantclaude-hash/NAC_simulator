@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NAC Scenario A: BICYCL System (4 Switches)</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    /*
+    SCENARIO A: BICYCL-Red + BICYCL-Green (Mammalian Compatible, 4 Switches)
+    =========================================================================
+
+    Problem: Only 4 nucleotides possible because G and C are ANTI-CORRELATED
+    - BICYCL-Red (G): 525nm ON, 660nm OFF
+    - BICYCL-Green (C): 660nm ON, 525nm OFF
+
+    When 525nm is on: G=ON, C=OFF
+    When 660nm is on: G=OFF, C=ON
+    Cannot have both ON or both OFF simultaneously!
+
+    Configuration:
+    - TdT: LOV2 (450/405) - biliverdin compatible
+    - A: Dronpa (500/405) - biliverdin compatible
+    - G: BICYCL-Red (525/660) - biliverdin compatible
+    - C: BICYCL-Green (660/525) - biliverdin compatible
+    - T: BphP1 (750/650) - biliverdin compatible
+
+    ALL use biliverdin (mammalian intrinsic) - no supplementation needed!
+
+    CRITICAL LIMITATION: G and C are mutually exclusive
+    */
+
+    const SIGMA = 15; // spectral bleed standard deviation in nm
+
+    const gaussianBleed = (distance) => {
+      return Math.exp(-(distance * distance) / (2 * SIGMA * SIGMA));
+    };
+
+    const NAC_Simulator = () => {
+      const [activeLights, setActiveLights] = useState({});
+      const [dnaStrand, setDnaStrand] = useState('');
+      const [lastAction, setLastAction] = useState('');
+      const [isAnimating, setIsAnimating] = useState(false);
+
+      // BICYCL configuration - note G and C share wavelengths (anti-correlated)
+      const wavelengths = [
+        { nm: 405, color: '#9945FF', label: '405nm', desc: 'OFF: TdT, A' },
+        { nm: 450, color: '#0088FF', label: '450nm', desc: 'ON: TdT' },
+        { nm: 500, color: '#00DD77', label: '500nm', desc: 'ON: A-binder' },
+        { nm: 525, color: '#44FF44', label: '525nm', desc: 'ON: G / OFF: C' },
+        { nm: 650, color: '#FF5500', label: '650nm', desc: 'OFF: T-binder' },
+        { nm: 660, color: '#FF3300', label: '660nm', desc: 'ON: C / OFF: G' },
+        { nm: 750, color: '#AA0044', label: '750nm', desc: 'ON: T-binder' },
+      ];
+
+      const components = [
+        { id: 'TdT', name: 'optoTdT', protein: 'LOV2', onWl: 450, offWl: 405, nucleotide: null },
+        { id: 'A_binder', name: 'A-binder', protein: 'Dronpa', onWl: 500, offWl: 405, nucleotide: 'A' },
+        { id: 'G_binder', name: 'G-binder', protein: 'BICYCL-Red', onWl: 525, offWl: 660, nucleotide: 'G' },
+        { id: 'C_binder', name: 'C-binder', protein: 'BICYCL-Green', onWl: 660, offWl: 525, nucleotide: 'C' },
+        { id: 'T_binder', name: 'T-binder', protein: 'BphP1', onWl: 750, offWl: 650, nucleotide: 'T' },
+      ];
+
+      // Calculate component states with spectral bleed
+      const componentStates = useMemo(() => {
+        const states = {};
+        const activeWavelengths = Object.keys(activeLights).filter(k => activeLights[k]).map(Number);
+
+        components.forEach(comp => {
+          let activation = 0;
+          let suppression = 0;
+
+          activeWavelengths.forEach(wl => {
+            activation += gaussianBleed(Math.abs(wl - comp.onWl));
+            suppression += gaussianBleed(Math.abs(wl - comp.offWl));
+          });
+
+          const netActivation = activation - suppression;
+          states[comp.id] = netActivation > 0.5; // threshold for activation
+        });
+        return states;
+      }, [activeLights]);
+
+      // Calculate crosstalk for current light configuration
+      const crosstalkAnalysis = useMemo(() => {
+        const activeWavelengths = Object.keys(activeLights).filter(k => activeLights[k]).map(Number);
+        const analysis = {};
+
+        components.filter(c => c.nucleotide).forEach(comp => {
+          let activation = 0;
+          let suppression = 0;
+
+          activeWavelengths.forEach(wl => {
+            activation += gaussianBleed(Math.abs(wl - comp.onWl));
+            suppression += gaussianBleed(Math.abs(wl - comp.offWl));
+          });
+
+          analysis[comp.id] = {
+            activation: activation.toFixed(3),
+            suppression: suppression.toFixed(3),
+            net: (activation - suppression).toFixed(3),
+            isOn: activation - suppression > 0.5
+          };
+        });
+        return analysis;
+      }, [activeLights]);
+
+      const toggleWavelength = (wavelength) => {
+        setActiveLights(prev => {
+          const newState = { ...prev, [wavelength.nm]: !prev[wavelength.nm] };
+          setLastAction(`${wavelength.label} ${newState[wavelength.nm] ? 'ON' : 'OFF'}`);
+          return newState;
+        });
+      };
+
+      const allLightsOff = () => {
+        setActiveLights({});
+        setLastAction('All lights OFF (dark)');
+      };
+
+      const getCoincidenceStatus = () => {
+        const releasedBinders = components.filter(c => c.nucleotide && componentStates[c.id]);
+        const releasedNucs = releasedBinders.map(b => b.nucleotide);
+
+        if (!componentStates.TdT) {
+          if (releasedNucs.length > 0) {
+            return { canIncorporate: false, message: `${releasedNucs.join(', ')} released but TdT OFF`, type: 'warning', nucleotide: null };
+          }
+          return { canIncorporate: false, message: 'System idle - TdT inactive', type: 'idle', nucleotide: null };
+        }
+
+        if (releasedNucs.length === 0) {
+          return { canIncorporate: false, message: 'TdT active, no nucleotide released', type: 'partial', nucleotide: null };
+        }
+
+        if (releasedNucs.length === 1) {
+          return { canIncorporate: true, message: `COINCIDENCE: Ready to add ${releasedNucs[0]}`, type: 'ready', nucleotide: releasedNucs[0] };
+        }
+
+        return { canIncorporate: false, message: `ERROR: Multiple nucleotides (${releasedNucs.join(', ')})`, type: 'error', nucleotide: null };
+      };
+
+      const status = getCoincidenceStatus();
+
+      const incorporate = () => {
+        if (status.canIncorporate && status.nucleotide) {
+          setDnaStrand(prev => prev + status.nucleotide);
+          setLastAction(`Incorporated ${status.nucleotide}`);
+        }
+      };
+
+      const clearStrand = () => {
+        setDnaStrand('');
+        setLastAction('Strand cleared');
+      };
+
+      // Programmed add with suppressors
+      // CRITICAL: In BICYCL system, G and C share wavelengths!
+      // - 525nm: ON for G, OFF for C (activating G always deactivates C)
+      // - 660nm: ON for C, OFF for G (activating C always deactivates G)
+      // This means we CANNOT independently suppress G or C!
+      const programmedAdd = (nuc) => {
+        const configs = {
+          // Adding A: TdT + A, suppress T only (can't touch G/C independently)
+          A: { on: [450, 500], suppressors: [650] },
+          // Adding G: TdT + G (525nm), this automatically turns OFF C
+          G: { on: [450, 525], suppressors: [650] },
+          // Adding C: TdT + C (660nm), this automatically turns OFF G
+          C: { on: [450, 660], suppressors: [650] },
+          // Adding T: TdT + T, suppress nothing else (G/C will be in whatever state they were)
+          // NOTE: We cannot suppress G without activating C, and vice versa!
+          T: { on: [450, 750], suppressors: [650] },
+        };
+
+        const config = configs[nuc];
+        const newLights = {};
+        [...config.on, ...config.suppressors].forEach(wl => { newLights[wl] = true; });
+
+        setActiveLights(newLights);
+        setLastAction(`Add ${nuc}`);
+
+        setTimeout(() => {
+          setDnaStrand(prev => prev + nuc);
+          setLastAction(`Incorporated ${nuc}`);
+        }, 300);
+      };
+
+      const allOffWavelengths = () => {
+        setActiveLights({ 405: true, 650: true });
+        setLastAction('All OFF wavelengths');
+      };
+
+      const statusColors = {
+        idle: 'bg-gray-700 border-gray-500',
+        partial: 'bg-blue-900 border-blue-400',
+        warning: 'bg-yellow-900 border-yellow-500',
+        ready: 'bg-green-900 border-green-400',
+        error: 'bg-red-900 border-red-500',
+      };
+
+      const nucColors = { A: '#ef4444', T: '#3b82f6', G: '#eab308', C: '#22c55e' };
+
+      return (
+        <div className="min-h-screen bg-gray-900 text-white p-4">
+          <div className="max-w-6xl mx-auto space-y-4">
+            {/* Header */}
+            <div className="text-center">
+              <h1 className="text-2xl font-bold text-orange-400">SCENARIO A: BICYCL System</h1>
+              <p className="text-gray-400 text-sm">Mammalian Compatible (Biliverdin) - G/C Anti-Correlated</p>
+              <div className="mt-2 p-2 bg-orange-900/50 rounded border border-orange-500 text-orange-300 text-xs">
+                <strong>LIMITATION:</strong> G and C cannot both be ON or both be OFF - they share 525nm/660nm wavelengths with opposite effects
+              </div>
+            </div>
+
+            {/* DNA Strand */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h2 className="font-semibold mb-2">Synthesized ssDNA ({dnaStrand.length} nt)</h2>
+              <div className="bg-black rounded p-3 font-mono text-2xl min-h-14 overflow-x-auto whitespace-nowrap">
+                <span className="text-gray-500">5'-</span>
+                {dnaStrand.split('').map((nuc, i) => (
+                  <span key={i} style={{ color: nucColors[nuc] }}>{nuc}</span>
+                ))}
+                <span className="animate-pulse text-white">|</span>
+                <span className="text-gray-500">-3'</span>
+              </div>
+            </div>
+
+            {/* Add Nucleotide Buttons */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h2 className="font-semibold mb-2">Add Nucleotide</h2>
+              <div className="flex flex-wrap gap-3 justify-center">
+                {['A', 'T', 'G', 'C'].map(nuc => (
+                  <button key={nuc} onClick={() => programmedAdd(nuc)}
+                    className="px-6 py-3 rounded-lg font-bold text-xl hover:scale-105 transition-all border-2"
+                    style={{ backgroundColor: nucColors[nuc], borderColor: nucColors[nuc] }}>
+                    Add {nuc}
+                  </button>
+                ))}
+                <button onClick={allOffWavelengths} className="px-6 py-3 rounded-lg bg-gray-600 hover:bg-gray-500 font-bold text-xl border-2 border-gray-400">All OFF</button>
+                <button onClick={allLightsOff} className="px-6 py-3 rounded-lg bg-black hover:bg-gray-800 font-bold text-xl border-2 border-gray-600">Dark</button>
+                <button onClick={clearStrand} className="px-6 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 font-bold text-xl border-2 border-gray-500">Clear</button>
+              </div>
+            </div>
+
+            {/* Wavelength Controls */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h2 className="font-semibold mb-2">Light Controls</h2>
+              <div className="flex flex-wrap gap-2 justify-center">
+                {wavelengths.map(wl => (
+                  <button key={wl.nm} onClick={() => toggleWavelength(wl)}
+                    className="relative px-3 py-2 rounded-lg font-mono text-sm font-bold transition-all border-2 hover:scale-105"
+                    style={{
+                      backgroundColor: activeLights[wl.nm] ? wl.color : '#1f2937',
+                      borderColor: wl.color,
+                      color: activeLights[wl.nm] ? '#000' : wl.color,
+                      boxShadow: activeLights[wl.nm] ? `0 0 15px ${wl.color}` : 'none',
+                    }}>
+                    <div>{wl.label}</div>
+                    <div className="text-xs opacity-75">{wl.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Component States with Crosstalk */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h2 className="font-semibold mb-2">Component States & Crosstalk Analysis</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                {components.map(comp => (
+                  <div key={comp.id}
+                    className={`p-3 rounded-lg border-2 text-center transition-all ${
+                      componentStates[comp.id] ? 'bg-green-900 border-green-400' : 'bg-gray-700 border-gray-600'
+                    }`}>
+                    <div className="font-bold text-sm">{comp.name}</div>
+                    <div className="text-xs text-gray-400">{comp.protein}</div>
+                    <div className="text-xs">
+                      <span className="text-green-400">{comp.onWl}</span>/
+                      <span className="text-red-400">{comp.offWl}</span>
+                    </div>
+                    {comp.nucleotide && crosstalkAnalysis[comp.id] && (
+                      <div className="text-xs mt-1 space-y-0.5">
+                        <div className="text-green-300">+{crosstalkAnalysis[comp.id].activation}</div>
+                        <div className="text-red-300">-{crosstalkAnalysis[comp.id].suppression}</div>
+                        <div className={`font-bold ${parseFloat(crosstalkAnalysis[comp.id].net) > 0.5 ? 'text-green-400' : 'text-gray-500'}`}>
+                          ={crosstalkAnalysis[comp.id].net}
+                        </div>
+                      </div>
+                    )}
+                    {comp.nucleotide ? (
+                      <div className="text-2xl font-bold mt-1" style={{ color: componentStates[comp.id] ? nucColors[comp.nucleotide] : '#6b7280' }}>
+                        {comp.nucleotide}
+                      </div>
+                    ) : (
+                      <div className={`text-xl mt-1 ${componentStates[comp.id] ? 'text-green-400' : 'text-gray-500'}`}>
+                        {componentStates[comp.id] ? '⚡' : '○'}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Coincidence Detector */}
+            <div className={`rounded-lg p-4 border-2 ${statusColors[status.type]}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-semibold">Coincidence Detector</h2>
+                  <p className="text-lg">{status.message}</p>
+                </div>
+                <button onClick={incorporate} disabled={!status.canIncorporate}
+                  className={`px-4 py-2 rounded-lg font-bold transition-all ${
+                    status.canIncorporate ? 'bg-green-600 hover:bg-green-500 animate-pulse' : 'bg-gray-600 opacity-50 cursor-not-allowed'
+                  }`}>
+                  Add to Strand
+                </button>
+              </div>
+            </div>
+
+            {lastAction && <div className="text-center text-sm text-gray-400">Last action: {lastAction}</div>}
+
+            {/* Crosstalk Analysis Table */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h3 className="font-semibold text-white mb-2">Crosstalk Analysis: The G/C Problem</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-gray-400 border-b border-gray-600">
+                      <th className="p-2 text-left">Target</th>
+                      <th className="p-2 text-left">Lights ON</th>
+                      <th className="p-2 text-center">A</th>
+                      <th className="p-2 text-center">G</th>
+                      <th className="p-2 text-center">C</th>
+                      <th className="p-2 text-center">T</th>
+                      <th className="p-2 text-left">Issue</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-gray-700">
+                      <td className="p-2 font-bold text-red-400">Add A</td>
+                      <td className="p-2">450, 500, 650</td>
+                      <td className="p-2 text-center text-green-400">ON</td>
+                      <td className="p-2 text-center text-yellow-400">?</td>
+                      <td className="p-2 text-center text-yellow-400">?</td>
+                      <td className="p-2 text-center text-gray-500">OFF</td>
+                      <td className="p-2 text-yellow-300">G/C uncontrolled!</td>
+                    </tr>
+                    <tr className="border-b border-gray-700">
+                      <td className="p-2 font-bold text-yellow-400">Add G</td>
+                      <td className="p-2">450, 525, 650</td>
+                      <td className="p-2 text-center text-gray-500">OFF</td>
+                      <td className="p-2 text-center text-green-400">ON</td>
+                      <td className="p-2 text-center text-gray-500">OFF</td>
+                      <td className="p-2 text-center text-gray-500">OFF</td>
+                      <td className="p-2 text-green-300">Clean (525 suppresses C)</td>
+                    </tr>
+                    <tr className="border-b border-gray-700">
+                      <td className="p-2 font-bold text-green-400">Add C</td>
+                      <td className="p-2">450, 660, 650</td>
+                      <td className="p-2 text-center text-gray-500">OFF</td>
+                      <td className="p-2 text-center text-gray-500">OFF</td>
+                      <td className="p-2 text-center text-green-400">ON</td>
+                      <td className="p-2 text-center text-gray-500">OFF</td>
+                      <td className="p-2 text-green-300">Clean (660 suppresses G)</td>
+                    </tr>
+                    <tr className="border-b border-gray-700">
+                      <td className="p-2 font-bold text-blue-400">Add T</td>
+                      <td className="p-2">450, 750, 650</td>
+                      <td className="p-2 text-center text-gray-500">OFF</td>
+                      <td className="p-2 text-center text-yellow-400">?</td>
+                      <td className="p-2 text-center text-yellow-400">?</td>
+                      <td className="p-2 text-center text-green-400">ON</td>
+                      <td className="p-2 text-yellow-300">G/C uncontrolled!</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-3 p-2 bg-yellow-900/30 rounded border border-yellow-600 text-yellow-300 text-xs">
+                <strong>KEY INSIGHT:</strong> When adding A or T, we cannot suppress both G and C because:
+                <ul className="list-disc ml-4 mt-1">
+                  <li>Using 525nm to suppress C would activate G</li>
+                  <li>Using 660nm to suppress G would activate C</li>
+                  <li>One of G or C is ALWAYS primed when no green/red light is on</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Info Panel */}
+            <div className="bg-gray-800 rounded-lg p-4 text-sm">
+              <h3 className="font-semibold text-white mb-2">Scenario A Configuration</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs text-gray-400">
+                <div><span className="text-blue-400">TdT:</span> LOV2 450/405</div>
+                <div><span className="text-red-400">A:</span> Dronpa 500/405</div>
+                <div><span className="text-yellow-400">G:</span> BICYCL-Red 525/660</div>
+                <div><span className="text-green-400">C:</span> BICYCL-Green 660/525</div>
+                <div><span className="text-purple-400">T:</span> BphP1 750/650</div>
+              </div>
+              <div className="mt-3 p-2 bg-green-900/30 rounded border border-green-600 text-green-300 text-xs">
+                <strong>PROS:</strong> All biliverdin-based (mammalian intrinsic chromophore), no supplementation needed. G and C additions are clean.
+              </div>
+              <div className="mt-2 p-2 bg-red-900/30 rounded border border-red-600 text-red-300 text-xs">
+                <strong>CRITICAL CON:</strong> When adding A or T, G and C states are undefined because we have no way to suppress both. In the dark (no 525nm or 660nm), both G and C retain their previous bistable state - this creates unpredictable crosstalk.
+              </div>
+              <div className="mt-2 p-2 bg-orange-900/30 rounded border border-orange-600 text-orange-300 text-xs">
+                <strong>VERDICT:</strong> BICYCL system FAILS the &lt;1% crosstalk requirement for A and T additions. The G/C coupling makes it impossible to achieve full orthogonality.
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<NAC_Simulator />);
+  </script>
+</body>
+</html>

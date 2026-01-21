@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NAC Scenario C v2: CarH (Green-Active, Engineered Logic)</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    /*
+    SCENARIO C v2: CarH with ENGINEERED/INVERTED Application Logic
+    ===============================================================
+
+    Natural CarH: tetramer (DNA-bound) in dark → monomer (released) in green light
+
+    For NAC, we WANT:
+    - Green light (545nm) = RELEASE nucleotide (CarH dissociates, frees G)
+    - Dark = GRAB new nucleotide (CarH re-tetramerizes, binds G)
+
+    This matches the natural CarH behavior! The "engineering" is just in how
+    we couple it to the nucleotide - CarH dissociation = nucleotide release.
+
+    CRITICAL ISSUE: CarH has BROAD green sensitivity (500-600nm)
+    - 500nm: ~60% of peak response
+    - 525nm: ~85% of peak response
+    - 545nm: 100% (peak)
+    - 600nm: ~40% of peak response
+
+    This means when we activate Dronpa (A) at 500nm, we get ~60% G release!
+
+    Configuration:
+    - TdT: LOV2 (450/405) - flavin
+    - A: Dronpa (500/405) - GFP
+    - G: CarH (545/dark) - AdoB12 - BROAD SPECTRUM!
+    - C: BICYCL-Green (660/525) - biliverdin
+    - T: BphP1 (750/650) - biliverdin
+
+    ALL chromophores mammalian intrinsic!
+    */
+
+    const SIGMA = 15; // Standard optogenetic protein spectral width
+
+    const gaussianBleed = (distance) => {
+      return Math.exp(-(distance * distance) / (2 * SIGMA * SIGMA));
+    };
+
+    // CarH has MUCH broader response - sigma ~40nm instead of 15nm
+    const CARH_SIGMA = 40;
+    const carHResponse = (wavelength) => {
+      if (wavelength < 480 || wavelength > 620) return 0;
+      const distanceFromPeak = Math.abs(wavelength - 545);
+      return Math.exp(-(distanceFromPeak * distanceFromPeak) / (2 * CARH_SIGMA * CARH_SIGMA));
+    };
+
+    const NAC_Simulator = () => {
+      const [activeLights, setActiveLights] = useState({});
+      const [dnaStrand, setDnaStrand] = useState('');
+      const [lastAction, setLastAction] = useState('');
+      const [isAnimating, setIsAnimating] = useState(false);
+
+      const wavelengths = [
+        { nm: 405, color: '#9945FF', label: '405nm', desc: 'OFF: TdT, A' },
+        { nm: 450, color: '#0088FF', label: '450nm', desc: 'ON: TdT' },
+        { nm: 500, color: '#00DD77', label: '500nm', desc: 'ON: A (~60% G!)' },
+        { nm: 525, color: '#44FF44', label: '525nm', desc: 'OFF: C (~85% G!)' },
+        { nm: 545, color: '#88EE00', label: '545nm', desc: 'ON: G (peak)' },
+        { nm: 650, color: '#FF5500', label: '650nm', desc: 'OFF: T' },
+        { nm: 660, color: '#FF3300', label: '660nm', desc: 'ON: C' },
+        { nm: 750, color: '#AA0044', label: '750nm', desc: 'ON: T' },
+      ];
+
+      // CarH now has ON at 545nm (green activates release)
+      const components = [
+        { id: 'TdT', name: 'optoTdT', protein: 'LOV2', onWl: 450, offWl: 405, nucleotide: null, chromophore: 'Flavin', broadSpectrum: false },
+        { id: 'A_binder', name: 'A-binder', protein: 'Dronpa', onWl: 500, offWl: 405, nucleotide: 'A', chromophore: 'GFP', broadSpectrum: false },
+        { id: 'G_binder', name: 'G-binder', protein: 'CarH', onWl: 545, offWl: null, nucleotide: 'G', chromophore: 'AdoB12', broadSpectrum: true },
+        { id: 'C_binder', name: 'C-binder', protein: 'BICYCL-Grn', onWl: 660, offWl: 525, nucleotide: 'C', chromophore: 'BV', broadSpectrum: false },
+        { id: 'T_binder', name: 'T-binder', protein: 'BphP1', onWl: 750, offWl: 650, nucleotide: 'T', chromophore: 'BV', broadSpectrum: false },
+      ];
+
+      const componentStates = useMemo(() => {
+        const states = {};
+        const activeWavelengths = Object.keys(activeLights).filter(k => activeLights[k]).map(Number);
+
+        components.forEach(comp => {
+          if (comp.broadSpectrum) {
+            // CarH: sum up all green light contributions
+            let totalActivation = 0;
+            activeWavelengths.forEach(wl => {
+              totalActivation += carHResponse(wl);
+            });
+            states[comp.id] = totalActivation > 0.5;
+          } else {
+            let activation = 0;
+            let suppression = 0;
+
+            activeWavelengths.forEach(wl => {
+              if (comp.onWl) activation += gaussianBleed(Math.abs(wl - comp.onWl));
+              if (comp.offWl) suppression += gaussianBleed(Math.abs(wl - comp.offWl));
+            });
+
+            states[comp.id] = (activation - suppression) > 0.5;
+          }
+        });
+        return states;
+      }, [activeLights]);
+
+      // Detailed crosstalk analysis
+      const crosstalkAnalysis = useMemo(() => {
+        const activeWavelengths = Object.keys(activeLights).filter(k => activeLights[k]).map(Number);
+        const analysis = {};
+
+        components.filter(c => c.nucleotide).forEach(comp => {
+          if (comp.broadSpectrum) {
+            let totalActivation = 0;
+            const contributions = [];
+            activeWavelengths.forEach(wl => {
+              const response = carHResponse(wl);
+              totalActivation += response;
+              if (response > 0.01) {
+                contributions.push(`${wl}nm:${(response * 100).toFixed(0)}%`);
+              }
+            });
+            analysis[comp.id] = {
+              activation: totalActivation.toFixed(3),
+              suppression: '0.000',
+              net: totalActivation.toFixed(3),
+              isOn: totalActivation > 0.5,
+              contributions: contributions.join(', ') || 'none',
+              broadSpectrum: true
+            };
+          } else {
+            let activation = 0;
+            let suppression = 0;
+
+            activeWavelengths.forEach(wl => {
+              if (comp.onWl) activation += gaussianBleed(Math.abs(wl - comp.onWl));
+              if (comp.offWl) suppression += gaussianBleed(Math.abs(wl - comp.offWl));
+            });
+
+            analysis[comp.id] = {
+              activation: activation.toFixed(3),
+              suppression: suppression.toFixed(3),
+              net: (activation - suppression).toFixed(3),
+              isOn: activation - suppression > 0.5,
+              broadSpectrum: false
+            };
+          }
+        });
+        return analysis;
+      }, [activeLights]);
+
+      const toggleWavelength = (wavelength) => {
+        setActiveLights(prev => {
+          const newState = { ...prev, [wavelength.nm]: !prev[wavelength.nm] };
+          setLastAction(`${wavelength.label} ${newState[wavelength.nm] ? 'ON' : 'OFF'}`);
+          return newState;
+        });
+      };
+
+      const allLightsOff = () => {
+        setActiveLights({});
+        setLastAction('DARK - G-binder (CarH) is OFF, grabbing new nucleotide');
+      };
+
+      const getCoincidenceStatus = () => {
+        const releasedBinders = components.filter(c => c.nucleotide && componentStates[c.id]);
+        const releasedNucs = releasedBinders.map(b => b.nucleotide);
+
+        if (!componentStates.TdT) {
+          if (releasedNucs.length > 0) {
+            return { canIncorporate: false, message: `${releasedNucs.join(', ')} released but TdT OFF`, type: 'warning', nucleotide: null };
+          }
+          return { canIncorporate: false, message: 'System idle - TdT inactive', type: 'idle', nucleotide: null };
+        }
+
+        if (releasedNucs.length === 0) {
+          return { canIncorporate: false, message: 'TdT active, no nucleotide released', type: 'partial', nucleotide: null };
+        }
+
+        if (releasedNucs.length === 1) {
+          return { canIncorporate: true, message: `COINCIDENCE: Ready to add ${releasedNucs[0]}`, type: 'ready', nucleotide: releasedNucs[0] };
+        }
+
+        return { canIncorporate: false, message: `ERROR: Multiple nucleotides (${releasedNucs.join(', ')})`, type: 'error', nucleotide: null };
+      };
+
+      const status = getCoincidenceStatus();
+
+      const incorporate = () => {
+        if (status.canIncorporate && status.nucleotide) {
+          setDnaStrand(prev => prev + status.nucleotide);
+          setLastAction(`Incorporated ${status.nucleotide}`);
+        }
+      };
+
+      const clearStrand = () => {
+        setDnaStrand('');
+        setLastAction('Strand cleared');
+      };
+
+      // Analyze what happens when we try to add each nucleotide
+      const programmedAdd = (nuc) => {
+        // Note: These configs will have crosstalk issues!
+        const configs = {
+          // Adding A: 450 (TdT) + 500 (A) - but 500nm activates CarH ~60%!
+          A: { on: [450, 500], suppressors: [650] },
+          // Adding G: 450 (TdT) + 545 (G peak) - clean for G
+          G: { on: [450, 545], suppressors: [650] },
+          // Adding C: 450 (TdT) + 660 (C) - but can't use 525 as suppressor (activates G 85%)
+          C: { on: [450, 660], suppressors: [650] },
+          // Adding T: 450 (TdT) + 750 (T)
+          T: { on: [450, 750], suppressors: [] },
+        };
+
+        const config = configs[nuc];
+        const newLights = {};
+        [...config.on, ...config.suppressors].forEach(wl => { newLights[wl] = true; });
+
+        setActiveLights(newLights);
+        setLastAction(`Add ${nuc}`);
+
+        setTimeout(() => {
+          if (status.canIncorporate || nuc === status.nucleotide) {
+            setDnaStrand(prev => prev + nuc);
+            setLastAction(`Incorporated ${nuc}`);
+          }
+        }, 300);
+      };
+
+      const allOffWavelengths = () => {
+        // All OFF: 405 for TdT/A, 525 for C, 650 for T
+        // BUT 525nm will activate G at ~85%!
+        setActiveLights({ 405: true, 650: true });
+        setLastAction('Partial OFF (avoiding green to keep G off)');
+      };
+
+      const statusColors = {
+        idle: 'bg-gray-700 border-gray-500',
+        partial: 'bg-blue-900 border-blue-400',
+        warning: 'bg-yellow-900 border-yellow-500',
+        ready: 'bg-green-900 border-green-400',
+        error: 'bg-red-900 border-red-500',
+      };
+
+      const nucColors = { A: '#ef4444', T: '#3b82f6', G: '#eab308', C: '#22c55e' };
+
+      // Calculate CarH response at key wavelengths for display
+      const carHResponseTable = [
+        { wl: 500, response: carHResponse(500) },
+        { wl: 525, response: carHResponse(525) },
+        { wl: 545, response: carHResponse(545) },
+        { wl: 560, response: carHResponse(560) },
+        { wl: 600, response: carHResponse(600) },
+      ];
+
+      return (
+        <div className="min-h-screen bg-gray-900 text-white p-4">
+          <div className="max-w-6xl mx-auto space-y-4">
+            {/* Header */}
+            <div className="text-center">
+              <h1 className="text-2xl font-bold text-green-400">SCENARIO C v2: CarH (Green-Active)</h1>
+              <p className="text-gray-400 text-sm">Engineered Logic: Green = Release, Dark = Grab</p>
+              <div className="mt-2 p-2 bg-red-900/50 rounded border border-red-500 text-red-300 text-xs">
+                <strong>CRITICAL ISSUE:</strong> CarH has BROAD green sensitivity (500-600nm). When activating A (500nm), G gets ~{(carHResponse(500) * 100).toFixed(0)}% activation!
+              </div>
+            </div>
+
+            {/* CarH Spectrum Visualization */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h2 className="font-semibold mb-2">CarH Spectral Response (Broad Green)</h2>
+              <div className="flex items-end justify-center gap-1 h-24">
+                {[480, 500, 520, 540, 545, 560, 580, 600, 620].map(wl => {
+                  const response = carHResponse(wl);
+                  const height = response * 80;
+                  const isActive = activeLights[wl] || (wl === 545 && activeLights[545]);
+                  return (
+                    <div key={wl} className="flex flex-col items-center">
+                      <div
+                        className="w-6 rounded-t transition-all"
+                        style={{
+                          height: `${height}px`,
+                          backgroundColor: response > 0.5 ? '#22c55e' : response > 0.2 ? '#eab308' : '#6b7280',
+                          opacity: isActive ? 1 : 0.5
+                        }}
+                      />
+                      <div className="text-xs text-gray-400 mt-1">{wl}</div>
+                      <div className="text-xs text-gray-500">{(response * 100).toFixed(0)}%</div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="text-center text-xs text-gray-400 mt-2">
+                Wavelength (nm) vs CarH Response (%)
+              </div>
+            </div>
+
+            {/* DNA Strand */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h2 className="font-semibold mb-2">Synthesized ssDNA ({dnaStrand.length} nt)</h2>
+              <div className="bg-black rounded p-3 font-mono text-2xl min-h-14 overflow-x-auto whitespace-nowrap">
+                <span className="text-gray-500">5'-</span>
+                {dnaStrand.split('').map((nuc, i) => (
+                  <span key={i} style={{ color: nucColors[nuc] }}>{nuc}</span>
+                ))}
+                <span className="animate-pulse text-white">|</span>
+                <span className="text-gray-500">-3'</span>
+              </div>
+            </div>
+
+            {/* Add Nucleotide Buttons */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h2 className="font-semibold mb-2">Add Nucleotide</h2>
+              <div className="flex flex-wrap gap-3 justify-center">
+                {['A', 'T', 'G', 'C'].map(nuc => (
+                  <button key={nuc} onClick={() => programmedAdd(nuc)}
+                    className="px-6 py-3 rounded-lg font-bold text-xl hover:scale-105 transition-all border-2"
+                    style={{ backgroundColor: nucColors[nuc], borderColor: nucColors[nuc] }}>
+                    Add {nuc}
+                  </button>
+                ))}
+                <button onClick={allOffWavelengths} className="px-6 py-3 rounded-lg bg-gray-600 hover:bg-gray-500 font-bold text-xl border-2 border-gray-400">All OFF</button>
+                <button onClick={allLightsOff} className="px-6 py-3 rounded-lg bg-black hover:bg-gray-800 font-bold text-xl border-2 border-gray-600">Dark</button>
+                <button onClick={clearStrand} className="px-6 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 font-bold text-xl border-2 border-gray-500">Clear</button>
+              </div>
+            </div>
+
+            {/* Wavelength Controls */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h2 className="font-semibold mb-2">Light Controls</h2>
+              <div className="flex flex-wrap gap-2 justify-center">
+                {wavelengths.map(wl => (
+                  <button key={wl.nm} onClick={() => toggleWavelength(wl)}
+                    className="relative px-3 py-2 rounded-lg font-mono text-sm font-bold transition-all border-2 hover:scale-105"
+                    style={{
+                      backgroundColor: activeLights[wl.nm] ? wl.color : '#1f2937',
+                      borderColor: wl.color,
+                      color: activeLights[wl.nm] ? '#000' : wl.color,
+                      boxShadow: activeLights[wl.nm] ? `0 0 15px ${wl.color}` : 'none',
+                    }}>
+                    <div>{wl.label}</div>
+                    <div className="text-xs opacity-75">{wl.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Component States with Crosstalk */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h2 className="font-semibold mb-2">Component States & Crosstalk</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                {components.map(comp => (
+                  <div key={comp.id}
+                    className={`p-3 rounded-lg border-2 text-center transition-all ${
+                      componentStates[comp.id] ? 'bg-green-900 border-green-400' : 'bg-gray-700 border-gray-600'
+                    } ${comp.broadSpectrum ? 'ring-2 ring-yellow-500' : ''}`}>
+                    <div className="font-bold text-sm">{comp.name}</div>
+                    <div className="text-xs text-gray-400">{comp.protein}</div>
+                    <div className={`text-xs ${comp.chromophore === 'AdoB12' ? 'text-yellow-400' : 'text-gray-500'}`}>
+                      [{comp.chromophore}]
+                    </div>
+                    <div className="text-xs">
+                      <span className="text-green-400">{comp.onWl || 'broad'}</span>/
+                      <span className="text-red-400">{comp.offWl || 'dark'}</span>
+                    </div>
+                    {comp.nucleotide && crosstalkAnalysis[comp.id] && (
+                      <div className="text-xs mt-1 space-y-0.5">
+                        {crosstalkAnalysis[comp.id].broadSpectrum && (
+                          <div className="text-yellow-400 text-[10px]">BROAD SPECTRUM</div>
+                        )}
+                        <div className="text-green-300">+{crosstalkAnalysis[comp.id].activation}</div>
+                        <div className="text-red-300">-{crosstalkAnalysis[comp.id].suppression}</div>
+                        <div className={`font-bold ${crosstalkAnalysis[comp.id].isOn ? 'text-green-400' : 'text-gray-500'}`}>
+                          ={crosstalkAnalysis[comp.id].net}
+                        </div>
+                        {crosstalkAnalysis[comp.id].contributions && (
+                          <div className="text-[9px] text-yellow-300">{crosstalkAnalysis[comp.id].contributions}</div>
+                        )}
+                      </div>
+                    )}
+                    {comp.nucleotide ? (
+                      <div className="text-2xl font-bold mt-1" style={{ color: componentStates[comp.id] ? nucColors[comp.nucleotide] : '#6b7280' }}>
+                        {comp.nucleotide}
+                      </div>
+                    ) : (
+                      <div className={`text-xl mt-1 ${componentStates[comp.id] ? 'text-green-400' : 'text-gray-500'}`}>
+                        {componentStates[comp.id] ? '⚡' : '○'}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Coincidence Detector */}
+            <div className={`rounded-lg p-4 border-2 ${statusColors[status.type]}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-semibold">Coincidence Detector</h2>
+                  <p className="text-lg">{status.message}</p>
+                </div>
+                <button onClick={incorporate} disabled={!status.canIncorporate}
+                  className={`px-4 py-2 rounded-lg font-bold transition-all ${
+                    status.canIncorporate ? 'bg-green-600 hover:bg-green-500 animate-pulse' : 'bg-gray-600 opacity-50 cursor-not-allowed'
+                  }`}>
+                  Add to Strand
+                </button>
+              </div>
+            </div>
+
+            {lastAction && <div className="text-center text-sm text-gray-400">Last action: {lastAction}</div>}
+
+            {/* Crosstalk Analysis Table */}
+            <div className="bg-gray-800 rounded-lg p-4">
+              <h3 className="font-semibold text-white mb-2">Crosstalk Analysis: Adding Each Nucleotide</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-gray-400 border-b border-gray-600">
+                      <th className="p-2 text-left">Target</th>
+                      <th className="p-2 text-left">Lights ON</th>
+                      <th className="p-2 text-center">A crosstalk</th>
+                      <th className="p-2 text-center">G crosstalk</th>
+                      <th className="p-2 text-center">C crosstalk</th>
+                      <th className="p-2 text-center">T crosstalk</th>
+                      <th className="p-2 text-left">Issue</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-gray-700">
+                      <td className="p-2 font-bold text-red-400">Add A</td>
+                      <td className="p-2">450, 500</td>
+                      <td className="p-2 text-center text-green-400">100%</td>
+                      <td className="p-2 text-center text-red-400 font-bold">~60%!</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-red-300">G releases at 60%</td>
+                    </tr>
+                    <tr className="border-b border-gray-700">
+                      <td className="p-2 font-bold text-yellow-400">Add G</td>
+                      <td className="p-2">450, 545</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-center text-green-400">100%</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-green-300">Clean!</td>
+                    </tr>
+                    <tr className="border-b border-gray-700">
+                      <td className="p-2 font-bold text-green-400">Add C</td>
+                      <td className="p-2">450, 660</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-center text-green-400">100%</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-green-300">Clean!</td>
+                    </tr>
+                    <tr>
+                      <td className="p-2 font-bold text-blue-400">Add T</td>
+                      <td className="p-2">450, 750</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-center text-gray-500">0%</td>
+                      <td className="p-2 text-center text-green-400">100%</td>
+                      <td className="p-2 text-green-300">Clean!</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Info Panel */}
+            <div className="bg-gray-800 rounded-lg p-4 text-sm">
+              <h3 className="font-semibold text-white mb-2">Scenario C v2 Summary</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs text-gray-400">
+                <div><span className="text-blue-400">TdT:</span> LOV2 450/405</div>
+                <div><span className="text-red-400">A:</span> Dronpa 500/405</div>
+                <div><span className="text-yellow-400">G:</span> CarH 545/dark</div>
+                <div><span className="text-green-400">C:</span> BICYCL-Grn 660/525</div>
+                <div><span className="text-purple-400">T:</span> BphP1 750/650</div>
+              </div>
+              <div className="mt-3 p-2 bg-green-900/30 rounded border border-green-600 text-green-300 text-xs">
+                <strong>PROS:</strong> All mammalian intrinsic chromophores. No supplementation. G, C, T additions are clean.
+              </div>
+              <div className="mt-2 p-2 bg-red-900/30 rounded border border-red-600 text-red-300 text-xs">
+                <strong>CRITICAL CON:</strong> Adding A causes ~60% G activation due to CarH's broad green spectrum. This exceeds the &lt;1% crosstalk requirement significantly.
+              </div>
+              <div className="mt-2 p-2 bg-yellow-900/30 rounded border border-yellow-600 text-yellow-300 text-xs">
+                <strong>VERDICT:</strong> CarH is NOT suitable for NAC due to spectral overlap with Dronpa (A-binder). The 500nm/545nm wavelengths are only 45nm apart, but CarH responds significantly at 500nm.
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<NAC_Simulator />);
+  </script>
+</body>
+</html>

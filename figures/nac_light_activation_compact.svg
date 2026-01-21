@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180" width="220" height="180">
+  <defs>
+    <style>
+      .title { font: bold 10px Helvetica, Arial, sans-serif; fill: #1a1a1a; }
+      .header { font: bold 8px Helvetica, Arial, sans-serif; fill: #333; }
+      .label { font: bold 8px Helvetica, Arial, sans-serif; fill: #222; }
+      .domain { font: 8px Helvetica, Arial, sans-serif; fill: #444; }
+      .wl-text { font: bold 7px Helvetica, Arial, sans-serif; fill: white; }
+      .wl-small { font: bold 6px Helvetica, Arial, sans-serif; fill: white; }
+      .wl-tiny { font: bold 5px Helvetica, Arial, sans-serif; fill: white; }
+      .nuc-label { font: bold 12px Helvetica, Arial, sans-serif; fill: #222; }
+      .step-label { font: bold 6px Helvetica, Arial, sans-serif; fill: #555; }
+      .on-label { font: bold 5px Helvetica, Arial, sans-serif; fill: #444; }
+      .off-label { font: bold 6px Helvetica, Arial, sans-serif; fill: #666; }
+      .result-label { font: bold 8px Helvetica, Arial, sans-serif; fill: #444; }
+      .result-dna { font: bold 12px Courier, monospace; fill: #222; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="220" height="180" fill="white"/>
+
+  <!-- Title -->
+  <text x="110" y="10" class="title" text-anchor="middle">Optogenetic NAC Light Control</text>
+
+  <!-- Component Table Header -->
+  <rect x="5" y="15" width="210" height="11" fill="#f0f0f0"/>
+  <text x="30" y="23" class="header" text-anchor="middle">Component</text>
+  <text x="75" y="23" class="header" text-anchor="middle">Domain</text>
+  <text x="125" y="23" class="header" text-anchor="middle">ON</text>
+  <text x="180" y="23" class="header" text-anchor="middle">OFF</text>
+
+  <!-- optoTdT -->
+  <text x="30" y="34" class="label" text-anchor="middle">optoTdT</text>
+  <text x="75" y="34" class="domain" text-anchor="middle">LOV2</text>
+  <rect x="106" y="27" width="34" height="10" rx="2" fill="#0088FF"/>
+  <text x="123" y="35" class="wl-text" text-anchor="middle">450nm</text>
+  <rect x="161" y="27" width="34" height="10" rx="2" fill="#666"/>
+  <text x="178" y="35" class="wl-text" text-anchor="middle">dark</text>
+
+  <!-- A-binder -->
+  <text x="30" y="45" class="label" text-anchor="middle">A-binder</text>
+  <text x="75" y="45" class="domain" text-anchor="middle">Dronpa</text>
+  <rect x="106" y="38" width="34" height="10" rx="2" fill="#00CC66"/>
+  <text x="123" y="46" class="wl-text" text-anchor="middle">500nm</text>
+  <rect x="161" y="38" width="34" height="10" rx="2" fill="#9945FF"/>
+  <text x="178" y="46" class="wl-text" text-anchor="middle">405nm</text>
+
+  <!-- G-binder -->
+  <text x="30" y="56" class="label" text-anchor="middle">G-binder</text>
+  <text x="75" y="56" class="domain" text-anchor="middle">CcaS</text>
+  <rect x="106" y="49" width="34" height="10" rx="2" fill="#77BB00"/>
+  <text x="123" y="57" class="wl-text" text-anchor="middle">535nm</text>
+  <rect x="161" y="49" width="34" height="10" rx="2" fill="#DD2200"/>
+  <text x="178" y="57" class="wl-text" text-anchor="middle">672nm</text>
+
+  <!-- C-binder -->
+  <text x="30" y="67" class="label" text-anchor="middle">C-binder</text>
+  <text x="75" y="67" class="domain" text-anchor="middle">PhyB</text>
+  <rect x="106" y="60" width="34" height="10" rx="2" fill="#EE3300"/>
+  <text x="123" y="68" class="wl-text" text-anchor="middle">660nm</text>
+  <rect x="161" y="60" width="34" height="10" rx="2" fill="#BB0033"/>
+  <text x="178" y="68" class="wl-text" text-anchor="middle">730nm</text>
+
+  <!-- T-binder -->
+  <text x="30" y="78" class="label" text-anchor="middle">T-binder</text>
+  <text x="75" y="78" class="domain" text-anchor="middle">BphP1</text>
+  <rect x="106" y="71" width="34" height="10" rx="2" fill="#770044"/>
+  <text x="123" y="79" class="wl-text" text-anchor="middle">750nm</text>
+  <rect x="161" y="71" width="34" height="10" rx="2" fill="#EE4400"/>
+  <text x="178" y="79" class="wl-text" text-anchor="middle">650nm</text>
+
+  <!-- Divider line -->
+  <line x1="5" y1="85" x2="215" y2="85" stroke="#ddd" stroke-width="1"/>
+
+  <!-- Step 1: A -->
+  <rect x="5" y="89" width="36" height="70" fill="#f8f8f8" rx="2"/>
+  <text x="23" y="97" class="step-label" text-anchor="middle">Add A</text>
+  <text x="23" y="109" class="nuc-label" text-anchor="middle">A</text>
+  <text x="23" y="117" class="on-label" text-anchor="middle">ON:</text>
+  <rect x="7" y="119" width="14" height="7" rx="1" fill="#0088FF"/>
+  <text x="14" y="124" class="wl-small" text-anchor="middle">450</text>
+  <rect x="23" y="119" width="14" height="7" rx="1" fill="#00CC66"/>
+  <text x="30" y="124" class="wl-small" text-anchor="middle">500</text>
+  <text x="23" y="133" class="on-label" text-anchor="middle">SUPPRESS:</text>
+  <rect x="6" y="135" width="10" height="7" rx="1" fill="#DD2200"/>
+  <text x="11" y="140" class="wl-tiny" text-anchor="middle">672</text>
+  <rect x="17" y="135" width="10" height="7" rx="1" fill="#EE4400"/>
+  <text x="22" y="140" class="wl-tiny" text-anchor="middle">650</text>
+  <rect x="28" y="135" width="10" height="7" rx="1" fill="#BB0033"/>
+  <text x="33" y="140" class="wl-tiny" text-anchor="middle">730</text>
+
+  <!-- OFF after A: A off (405) -->
+  <rect x="42" y="89" width="14" height="70" fill="#e0e0e0" rx="2"/>
+  <text x="49" y="97" class="off-label" text-anchor="middle">OFF</text>
+  <rect x="44" y="106" width="10" height="7" rx="1" fill="#9945FF"/>
+  <text x="49" y="111" class="wl-tiny" text-anchor="middle">405</text>
+
+  <!-- Step 2: C -->
+  <rect x="57" y="89" width="36" height="70" fill="#f8f8f8" rx="2"/>
+  <text x="75" y="97" class="step-label" text-anchor="middle">Add C</text>
+  <text x="75" y="109" class="nuc-label" text-anchor="middle">C</text>
+  <text x="75" y="117" class="on-label" text-anchor="middle">ON:</text>
+  <rect x="59" y="119" width="14" height="7" rx="1" fill="#0088FF"/>
+  <text x="66" y="124" class="wl-small" text-anchor="middle">450</text>
+  <rect x="75" y="119" width="14" height="7" rx="1" fill="#EE3300"/>
+  <text x="82" y="124" class="wl-small" text-anchor="middle">660</text>
+  <text x="75" y="133" class="on-label" text-anchor="middle">SUPPRESS:</text>
+  <rect x="61" y="135" width="12" height="7" rx="1" fill="#DD2200"/>
+  <text x="67" y="140" class="wl-tiny" text-anchor="middle">672</text>
+  <rect x="75" y="135" width="12" height="7" rx="1" fill="#EE4400"/>
+  <text x="81" y="140" class="wl-tiny" text-anchor="middle">650</text>
+
+  <!-- OFF after C: C off (730) -->
+  <rect x="94" y="89" width="14" height="70" fill="#e0e0e0" rx="2"/>
+  <text x="101" y="97" class="off-label" text-anchor="middle">OFF</text>
+  <rect x="96" y="106" width="10" height="7" rx="1" fill="#BB0033"/>
+  <text x="101" y="111" class="wl-tiny" text-anchor="middle">730</text>
+
+  <!-- Step 3: T -->
+  <rect x="109" y="89" width="36" height="70" fill="#f8f8f8" rx="2"/>
+  <text x="127" y="97" class="step-label" text-anchor="middle">Add T</text>
+  <text x="127" y="109" class="nuc-label" text-anchor="middle">T</text>
+  <text x="127" y="117" class="on-label" text-anchor="middle">ON:</text>
+  <rect x="111" y="119" width="14" height="7" rx="1" fill="#0088FF"/>
+  <text x="118" y="124" class="wl-small" text-anchor="middle">450</text>
+  <rect x="127" y="119" width="14" height="7" rx="1" fill="#770044"/>
+  <text x="134" y="124" class="wl-small" text-anchor="middle">750</text>
+  <text x="127" y="133" class="on-label" text-anchor="middle">SUPPRESS:</text>
+  <rect x="117" y="135" width="18" height="7" rx="1" fill="#BB0033"/>
+  <text x="126" y="140" class="wl-tiny" text-anchor="middle">730</text>
+
+  <!-- OFF after T: T off (650) -->
+  <rect x="146" y="89" width="14" height="70" fill="#e0e0e0" rx="2"/>
+  <text x="153" y="97" class="off-label" text-anchor="middle">OFF</text>
+  <rect x="148" y="106" width="10" height="7" rx="1" fill="#EE4400"/>
+  <text x="153" y="111" class="wl-tiny" text-anchor="middle">650</text>
+
+  <!-- Step 4: G -->
+  <rect x="161" y="89" width="36" height="70" fill="#f8f8f8" rx="2"/>
+  <text x="179" y="97" class="step-label" text-anchor="middle">Add G</text>
+  <text x="179" y="109" class="nuc-label" text-anchor="middle">G</text>
+  <text x="179" y="117" class="on-label" text-anchor="middle">ON:</text>
+  <rect x="163" y="119" width="14" height="7" rx="1" fill="#0088FF"/>
+  <text x="170" y="124" class="wl-small" text-anchor="middle">450</text>
+  <rect x="179" y="119" width="14" height="7" rx="1" fill="#77BB00"/>
+  <text x="186" y="124" class="wl-small" text-anchor="middle">535</text>
+  <text x="179" y="133" class="on-label" text-anchor="middle">SUPPRESS:</text>
+  <rect x="165" y="135" width="12" height="7" rx="1" fill="#EE4400"/>
+  <text x="171" y="140" class="wl-tiny" text-anchor="middle">650</text>
+  <rect x="179" y="135" width="12" height="7" rx="1" fill="#BB0033"/>
+  <text x="185" y="140" class="wl-tiny" text-anchor="middle">730</text>
+
+  <!-- OFF after G: G off (672) -->
+  <rect x="198" y="89" width="14" height="70" fill="#e0e0e0" rx="2"/>
+  <text x="205" y="97" class="off-label" text-anchor="middle">OFF</text>
+  <rect x="200" y="106" width="10" height="7" rx="1" fill="#DD2200"/>
+  <text x="205" y="111" class="wl-tiny" text-anchor="middle">672</text>
+
+  <!-- Result -->
+  <rect x="5" y="162" width="70" height="14" fill="#f0f0f0" rx="2"/>
+  <text x="10" y="172" class="result-label">Result:</text>
+  <text x="42" y="173" class="result-dna">ACTG</text>
+
+</svg>
